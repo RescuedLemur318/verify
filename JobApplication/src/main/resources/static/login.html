@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            background-image: url('/images/bg.jpg');
+            background-size: cover;
+            background-position: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border-radius: 16px;
+            padding: 40px;
+            width: 320px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            color: #fff;
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 26px;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .login-box input::placeholder {
+            color: #ddd;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: #352386;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .login-box button:hover {
+            background-color: #357ABD;
+        }
+
+        .login-box p {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #ddd;
+        }
+        
+
+    </style>
+</head>
+<body>
+
+<div class="login-box">
+    <h2>Login</h2>
+    
+    <!-- Error Messages will be shown as popups -->
+    
+    <form method="POST" action="/login">
+        <input type="text" name="username" placeholder="Username" required />
+        <input type="password" name="password" placeholder="Password" required />
+        <button type="submit">Login</button>
+    </form>
+</div>
+
+<script>
+    // Function to show custom error popup
+    function showErrorPopup(message) {
+        const errorBanner = document.createElement('div');
+        errorBanner.className = 'fixed top-6 right-6 z-50 bg-red-100 border border-red-200 text-red-800 px-6 py-4 rounded-xl shadow-lg flex items-center space-x-3';
+        errorBanner.innerHTML = `
+            <i data-lucide="alert-circle" class="w-5 h-5 text-red-600"></i>
+            <span class="font-medium">${message}</span>
+            <button onclick="this.parentElement.remove()" class="ml-4 text-red-600 hover:text-red-800">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        `;
+        document.body.appendChild(errorBanner);
+        
+        // Create Lucide icons
+        lucide.createIcons();
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            errorBanner.remove();
+        }, 5000);
+    }
+
+    // Function to show custom success popup
+    function showSuccessPopup(message) {
+        const successBanner = document.createElement('div');
+        successBanner.className = 'fixed top-6 right-6 z-50 bg-green-100 border border-green-200 text-green-800 px-6 py-4 rounded-xl shadow-lg flex items-center space-x-3';
+        successBanner.innerHTML = `
+            <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+            <span class="font-medium">${message}</span>
+            <button onclick="this.parentElement.remove()" class="ml-4 text-green-600 hover:text-green-800">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        `;
+        document.body.appendChild(successBanner);
+        
+        // Create Lucide icons
+        lucide.createIcons();
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            successBanner.remove();
+        }, 5000);
+    }
+
+    // Get URL parameters once
+    const urlParams = new URLSearchParams(window.location.search);
+    const error = urlParams.get('error');
+    const expired = urlParams.get('expired');
+    const logout = urlParams.get('logout');
+    
+    // Check for URL parameters to show error messages
+    if (error === '1') {
+        showErrorPopup('Invalid username or password.');
+    } else if (error === '2') {
+        showErrorPopup('You are already logged in from another browser/tab. Please logout first.');
+    } else if (error === 'concurrent') {
+        showErrorPopup('You are already logged in from another tab. Please logout first or use a different user.');
+        // Clear form fields
+        document.querySelector('input[name="username"]').value = '';
+        document.querySelector('input[name="password"]').value = '';
+    } else if (expired) {
+        // Clear localStorage when session expires
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('loggedInUsers');
+        localStorage.removeItem('currentUser');
+        showErrorPopup('Your session has expired. Please login again.');
+    } else if (logout) {
+        // Clear localStorage when user is logged out
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('loggedInUsers');
+        localStorage.removeItem('currentUser');
+        showErrorPopup('You have been logged out successfully.');
+    }
+
+    // Always check for expired sessions on page load
+    setTimeout(() => {
+        // First check if there's any localStorage data
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        const loggedInUsers = JSON.parse(localStorage.getItem('loggedInUsers') || '[]');
+        
+        // If no localStorage data, no need to check session
+        if (!isLoggedIn && loggedInUsers.length === 0) {
+            return;
+        }
+
+        // If we have localStorage data, verify if the session is actually valid
+        fetch('/api/session-status', {
+            method: 'GET',
+            credentials: 'include'
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Session invalid');
+            }
+            return response.text();
+        })
+        .then(status => {
+            if (status === 'expired') {
+                throw new Error('Session expired');
+            }
+        })
+        .catch(() => {
+            // Session is invalid/expired, clean everything
+            console.log('Session invalid/expired - clearing storage and cookies');
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('loggedInUsers');
+            localStorage.removeItem('currentUser');
+            
+            // Force logout to clear cookies
+            fetch('/logout', {
+                method: 'POST',
+                credentials: 'include'
+            }).catch(() => {
+                // Ignore errors, we just want to ensure cookies are cleared
+            });
+        });
+    }, 100);
+
+    // Add form submission handler just for localStorage cleanup
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const username = document.querySelector('input[name="username"]').value;
+        const loggedInUsers = JSON.parse(localStorage.getItem('loggedInUsers') || '[]');
+
+        // If this user is in localStorage but we're submitting, they must be logging in again
+        // So remove them from localStorage
+        if (loggedInUsers.includes(username)) {
+            const updatedUsers = loggedInUsers.filter(user => user !== username);
+            localStorage.setItem('loggedInUsers', JSON.stringify(updatedUsers));
+        }
+    });
+    // Always check for expired sessions on page load and clear localStorage
+    setTimeout(() => {
+        fetch('/api/session-status', { 
+            method: 'GET',
+            credentials: 'include'
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.text();
+            } else {
+                // Session has expired, clear all localStorage
+                console.log('Session expired on page load - clearing localStorage');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loggedInUsers');
+                localStorage.removeItem('currentUser');
+                
+                // Force logout to clear cookies
+                fetch('/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                }).catch(() => {
+                    // Ignore errors, just trying to clear cookies
+                });
+                return 'expired';
+            }
+        })
+        .then(status => {
+            if (status === 'expired') {
+                // Session has expired, clear all localStorage and cookies
+                console.log('Session expired on page load - clearing localStorage');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loggedInUsers');
+                localStorage.removeItem('currentUser');
+                
+                // Force logout to clear cookies
+                fetch('/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                }).catch(() => {
+                    // Ignore errors, just trying to clear cookies
+                });
+            }
+        })
+        .catch(() => {
+            // Network error, assume session expired and clear localStorage
+            console.log('Session check failed on page load - clearing localStorage');
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('loggedInUsers');
+            localStorage.removeItem('currentUser');
+            
+            // Force logout to clear cookies
+            fetch('/logout', { 
+                method: 'POST',
+                credentials: 'include'
+            }).catch(() => {
+                // Ignore errors, just trying to clear cookies
+            });
+        });
+    }, 200); // Slightly longer delay to ensure page is fully loaded
+    
+    // Add event listener to form submission
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const username = document.querySelector('input[name="username"]').value;
+        const loggedInUsers = JSON.parse(localStorage.getItem('loggedInUsers') || '[]');
+        
+        // Check if this specific user is already logged in in this browser
+        if (loggedInUsers.includes(username)) {
+            // Before preventing login, verify if the session is actually still valid
+            e.preventDefault();
+            
+            // Check if the user's session is still valid by trying to access dashboard
+            fetch('/dashboard.html', { 
+                method: 'HEAD',
+                credentials: 'include'
+            })
+            .then(response => {
+                if (response.ok) {
+                    // Session is still valid, prevent login
+                    showErrorPopup(`User '${username}' is already logged in from another tab in this browser. Please logout first or use a different user.`);
+                    
+                    // Clear the form fields
+                    document.querySelector('input[name="username"]').value = '';
+                    document.querySelector('input[name="password"]').value = '';
+                } else {
+                    // Session has expired, clear localStorage and allow login
+                    const updatedUsers = loggedInUsers.filter(user => user !== username);
+                    localStorage.setItem('loggedInUsers', JSON.stringify(updatedUsers));
+                    
+                    // Submit the form
+                    document.querySelector('form').submit();
+                }
+            })
+            .catch(() => {
+                // Network error, assume session expired and allow login
+                const updatedUsers = loggedInUsers.filter(user => user !== username);
+                localStorage.setItem('loggedInUsers', JSON.stringify(updatedUsers));
+                
+                // Submit the form
+                document.querySelector('form').submit();
+            });
+            
+            return false;
+        }
+        
+        // For any login attempt, also verify that there's no stale session
+        // This handles the case where cookies are stale but localStorage is empty
+        e.preventDefault();
+        
+        fetch('/api/session-status', { 
+            method: 'GET',
+            credentials: 'include'
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.text();
+            } else {
+                // Session expired, clear cookies and allow login
+                fetch('/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                }).finally(() => {
+                    // Allow login after clearing cookies
+                    document.querySelector('form').submit();
+                });
+                return 'expired';
+            }
+        })
+        .then(status => {
+            if (status === 'valid') {
+                // There's an active session, check if it's for the same user
+                fetch('/api/current-user', { 
+                    method: 'GET',
+                    credentials: 'include'
+                })
+                .then(userResponse => {
+                    if (userResponse.ok) {
+                        return userResponse.text();
+                    }
+                    throw new Error('Failed to get current user');
+                })
+                .then(currentUser => {
+                    if (currentUser === username) {
+                        // Same user trying to login again
+                        showErrorPopup(`User '${username}' is already logged in. Please logout first.`);
+                        document.querySelector('input[name="username"]').value = '';
+                        document.querySelector('input[name="password"]').value = '';
+                    } else {
+                        // Different user, allow login
+                        document.querySelector('form').submit();
+                    }
+                })
+                .catch(() => {
+                    // Error getting current user, allow login
+                    document.querySelector('form').submit();
+                });
+            } else if (status === 'expired') {
+                // Session expired, clear cookies and allow login
+                fetch('/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                }).finally(() => {
+                    // Allow login after clearing cookies
+                    document.querySelector('form').submit();
+                });
+            } else {
+                // Unknown status, allow login
+                document.querySelector('form').submit();
+            }
+        })
+        .catch(() => {
+            // Network error, assume session expired and allow login
+            fetch('/logout', { 
+                method: 'POST',
+                credentials: 'include'
+            }).finally(() => {
+                // Allow login after clearing cookies
+                document.querySelector('form').submit();
+            });
+        });
+    });
+    
+
+</script>
+
+</body>
+</html>

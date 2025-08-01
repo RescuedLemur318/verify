@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Applications Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .sidebar-hidden {
+            transform: translateX(-100%);
+        }
+        .sidebar-visible {
+            transform: translateX(0);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .status-approved {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .status-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <!-- Toggle Button (Fixed on Top-Left) -->
+    <button id="toggleMenu" class="fixed top-6 left-6 z-50 p-3 glass-effect rounded-xl shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 hover:shadow-xl">
+        <div class="w-6 h-0.5 bg-gray-700 mb-1.5 transition-all duration-200"></div>
+        <div class="w-6 h-0.5 bg-gray-700 mb-1.5 transition-all duration-200"></div>
+        <div class="w-6 h-0.5 bg-gray-700 transition-all duration-200"></div>
+    </button>
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed top-0 left-0 h-full w-72 glass-effect shadow-2xl transition-transform duration-300 sidebar-hidden z-40 flex flex-col justify-between">
+            <div>
+                <div class="p-8 pl-24">
+                    <div class="flex items-center">
+                        <span class="text-xl font-bold text-gray-800">Menu</span>
+                    </div>
+                </div>
+                <nav class="mt-8 space-y-1 px-6">
+                    <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-blue-50 transition-all duration-200 group" id="dashboardLink">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 text-gray-600 group-hover:text-blue-600"></i>
+                        <span class="font-medium text-gray-700 group-hover:text-blue-600">Dashboard</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-blue-50 transition-all duration-200 group" id="enquiriesLink">
+                        <i data-lucide="message-circle" class="w-5 h-5 text-gray-600 group-hover:text-blue-600"></i>
+                        <span class="font-medium text-gray-700 group-hover:text-blue-600">Enquiries</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="p-6 border-t border-gray-200">
+                <a href="/logout" onclick="logout()" class="flex items-center space-x-3 text-red-600 hover:text-red-800 transition-colors duration-200">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                    <span class="font-medium">Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8">
+            <!-- Header Section -->
+            <div class="flex items-center justify-between mb-8">
+                <div class="ml-20">
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2" id="mainHeading">Dashboard</h1>
+                    <p class="text-gray-600">Manage and track your job applications</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button onclick="location.href='/index.html'" class="px-6 py-3 gradient-bg text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center space-x-2">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                        <span>New Application</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filters Section -->
+            <div id="filters" class="glass-effect rounded-2xl p-6 mb-6">
+                <div class="flex space-x-4" id="application-filters">
+                    <div class="flex-1 relative">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                        <input type="text" id="searchBar" placeholder="Search applications..." class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <select id="statusFilter" class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                    <select id="sortBy" class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="date">Sort by Date</option>
+                </select>
+                </div>
+                <div class="flex space-x-4 hidden" id="enquiry-filters">
+                    <div class="flex-1 relative">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                        <input type="text" id="enquirySearchBar" placeholder="Search enquiries..." class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <select id="enquirySortBy" class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="date">Sort by Date</option>
+                        <option value="name">Sort by Name</option>
+                        <option value="experience">Sort by Experience</option>
+                        <option value="id">Sort by ID</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Applications Table -->
+            <div class="glass-effect rounded-2xl shadow-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                <table class="min-w-full">
+                        <thead class="bg-gray-50">
+                        <tr>
+                                <th class="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">ID</th>
+                                <th class="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Applicant</th>
+                                <th class="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Experience</th>
+                                <th class="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Submitted Date</th>
+                                <th class="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                        <tbody id="applications-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Data will be dynamically inserted here -->
+                    </tbody>
+                </table>
+                </div>
+                <div id="empty-state" class="p-12 text-center text-gray-500 hidden">
+                    <div class="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-12 h-12 text-gray-400"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-700 mb-2">No applications found</h3>
+                    <p class="text-gray-500 mb-6">Get started by creating your first job application.</p>
+                    <div class="create-app-content">
+                        <button onclick="location.href='/index.html'" class="px-6 py-3 gradient-bg text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 flex items-center space-x-2 mx-auto">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                            <span>Create First Application</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- View/Edit Application Modal -->
+    <div id="applicationModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b border-gray-200 flex-shrink-0">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-gray-900" id="modalTitle">Application Details</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6 overflow-y-auto flex-1" style="max-height: calc(90vh - 140px);">
+                <form id="applicationForm" class="space-y-6">
+                    <input type="hidden" id="applicationId" name="id">
+                    <input type="hidden" id="modalApplicationDate" name="applicationDate">
+                    <input type="hidden" id="modalLastEditedDateField" name="lastEditedDate">
+                    
+                    <!-- Personal Information -->
+                    <div class="space-y-4">
+                        <h4 class="text-lg font-medium text-gray-900 flex items-center space-x-2">
+                            <i data-lucide="user" class="w-5 h-5 text-blue-600"></i>
+                            <span>Personal Information</span>
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                                <input type="text" id="modalFullname" name="fullname" required 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date of Birth *</label>
+                                <input type="date" id="modalDob" name="dob" required 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                                <input type="tel" id="modalPhone" name="phone" required 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                                <input type="email" id="modalEmail" name="email" required 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Portfolio/GitHub/LinkedIn</label>
+                                <input type="url" id="modalPortfolio" name="portfolio" 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Location *</label>
+                                <input type="text" id="modalLocation" name="location" required 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Education & Experience -->
+                    <div class="space-y-4 pt-4 border-t border-gray-200">
+                        <h4 class="text-lg font-medium text-gray-900 flex items-center space-x-2">
+                            <i data-lucide="graduation-cap" class="w-5 h-5 text-green-600"></i>
+                            <span>Education & Experience</span>
+                        </h4>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Education Background *</label>
+                            <textarea id="modalEducation" name="education" rows="3" required 
+                                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Professional Experience *</label>
+                            <div class="flex space-x-4">
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="experience" value="Fresher" class="w-4 h-4 text-blue-600">
+                                    <span class="text-gray-700">Fresher</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="experience" value="Experienced" class="w-4 h-4 text-blue-600">
+                                    <span class="text-gray-700">Experienced</span>
+                                </label>
+                            </div>
+                            <div id="modalExperienceBox" class="mt-2 hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Previous Company & Years</label>
+                                <input type="text" id="modalYears" name="years" placeholder="e.g., ABC Company, 2 years" 
+                                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Skills -->
+                    <div class="space-y-4 pt-4 border-t border-gray-200">
+                        <h4 class="text-lg font-medium text-gray-900 flex items-center space-x-2">
+                            <i data-lucide="code" class="w-5 h-5 text-purple-600"></i>
+                            <span>Technical Skills</span>
+                        </h4>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="modalSkillsGroup">
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="MS Office" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">MS Office</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="Excel" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">Excel</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="HTML/CSS" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">HTML/CSS</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="JavaScript" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">JavaScript</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="React" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">React</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="Node.js" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">Node.js</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="Git" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">Git</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" name="skills" value="API" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">API Integration</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 rounded border border-gray-200">
+                                <input type="checkbox" id="modalOtherCheckbox" name="skills" value="Other" class="w-4 h-4 rounded">
+                                <span class="text-sm text-gray-700">Others</span>
+                            </label>
+                        </div>
+                        <div id="modalOtherSkillsField" class="hidden">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Other Skills</label>
+                            <input type="text" id="modalOtherSkills" name="otherSkills" placeholder="e.g. Tailwind, Docker, Firebase" 
+                                   class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Projects & Motivation -->
+                    <div class="space-y-4 pt-4 border-t border-gray-200">
+                        <h4 class="text-lg font-medium text-gray-900 flex items-center space-x-2">
+                            <i data-lucide="folder-open" class="w-5 h-5 text-orange-600"></i>
+                            <span>Projects & Motivation</span>
+                        </h4>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Web Project Description</label>
+                            <textarea id="modalProjects" name="projects" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Reference (Optional)</label>
+                            <textarea id="modalReference" name="reference" rows="2" placeholder="Name, Contact, Relationship" 
+                                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Why do you want to join us? *</label>
+                            <textarea id="modalReason" name="reason" rows="3" required 
+                                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Declaration -->
+                    <div class="pt-4 border-t border-gray-200">
+                        <label class="flex items-start space-x-3">
+                            <input type="checkbox" id="modalDeclaration" name="declaration" class="mt-1 w-4 h-4 text-blue-600 rounded">
+                            <span class="text-sm text-gray-700">I confirm that all information provided is accurate and complete. *</span>
+                        </label>
+                    </div>
+
+
+                </form>
+            </div>
+            
+            <div class="p-6 border-t border-gray-200 flex justify-between items-center flex-shrink-0">
+                <div class="flex space-x-6 text-sm text-gray-500">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                        <span>Submitted: <span id="modalSubmittedDate" class="font-medium text-gray-700">N/A</span></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        <span>Last Edited: <span id="modalLastEditedDate" class="font-medium text-gray-700">N/A</span></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="shield-check" class="w-4 h-4 ${modalVerifiedBy ? 'text-green-600' : 'text-gray-400'}"></i>
+                        <span id="modalVerifiedStatus" class="font-medium ${modalVerifiedBy ? 'text-green-700' : 'text-gray-500'}">
+                            ${modalVerifiedBy ? `Verified by ${modalVerifiedBy} on ${modalVerifiedDate}` : 'Not verified'}
+                        </span>
+                        <span id="removeVerificationContainer"></span>
+                    </div>
+                </div>
+                <div class="flex space-x-3">
+                    <button onclick="closeModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors duration-200">
+                        Cancel
+                    </button>
+                    <button id="saveButton" onclick="saveApplication()" class="px-6 py-2 gradient-bg text-white rounded-lg font-medium hover:shadow-lg transition-all duration-200 hidden">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Session timeout detection
+        let sessionTimeout;
+        let countdownInterval;
+        let warningTimeout;
+        
+        function resetSessionTimeout() {
+            // Clear existing timeout and countdown
+            if (sessionTimeout) {
+                clearTimeout(sessionTimeout);
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            if (warningTimeout) {
+                clearTimeout(warningTimeout);
+            }
+            
+            // Remove any existing warning popup
+            const existingWarning = document.getElementById('sessionWarning');
+            if (existingWarning) {
+                existingWarning.remove();
+            }
+            
+            // Set warning timeout for 30 seconds before session expires
+            warningTimeout = setTimeout(() => {
+                showSessionWarning();
+            }, 30000); // 30 seconds before 1-minute expiry
+            
+            // Set new timeout for 60 seconds (1 minute)
+            sessionTimeout = setTimeout(() => {
+                // Session expired - redirect to login
+                localStorage.removeItem('isLoggedIn');
+                window.location.href = '/login.html?expired';
+            }, 60000); // 60 seconds (1 minute)
+            
+            // Start countdown timer
+            let timeLeft = 60;
+            countdownInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        }
+        
+        // Function to show session warning popup
+        function showSessionWarning() {
+            const warningBanner = document.createElement('div');
+            warningBanner.id = 'sessionWarning';
+            warningBanner.className = 'fixed top-6 right-6 z-50 bg-yellow-100 border border-yellow-200 text-yellow-800 px-6 py-4 rounded-xl shadow-lg flex items-center space-x-3';
+            warningBanner.innerHTML = `
+                <i data-lucide="clock" class="w-5 h-5 text-yellow-600"></i>
+                <span class="font-medium">Session expires in <span id="sessionCountdown">30</span> seconds</span>
+                <button onclick="extendSession()" class="ml-4 text-yellow-600 hover:text-yellow-800">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+                <button onclick="this.parentElement.remove()" class="ml-2 text-yellow-600 hover:text-yellow-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            document.body.appendChild(warningBanner);
+            
+            // Create Lucide icons
+            lucide.createIcons();
+            
+            // Start countdown in the warning
+            let warningTimeLeft = 30;
+            const countdownElement = document.getElementById('sessionCountdown');
+            const warningCountdown = setInterval(() => {
+                warningTimeLeft--;
+                if (countdownElement) {
+                    countdownElement.textContent = warningTimeLeft;
+                }
+                if (warningTimeLeft <= 0) {
+                    clearInterval(warningCountdown);
+                    warningBanner.remove();
+                }
+            }, 1000);
+        }
+        
+        // Function to extend session
+        function extendSession() {
+            // Remove warning popup
+            const warningBanner = document.getElementById('sessionWarning');
+            if (warningBanner) {
+                warningBanner.remove();
+            }
+            
+            // Reset session timeout
+            resetSessionTimeout();
+            
+            // Show success message
+            showSuccessPopup('Session extended successfully!');
+        }
+        
+        // Reset timeout on any user activity
+        function resetTimeoutOnActivity() {
+            resetSessionTimeout();
+        }
+        
+        // Add event listeners for user activity
+        document.addEventListener('click', resetTimeoutOnActivity);
+        document.addEventListener('keypress', resetTimeoutOnActivity);
+        document.addEventListener('scroll', resetTimeoutOnActivity);
+        document.addEventListener('mousemove', resetTimeoutOnActivity);
+        
+        // Function to check admin status and update UI
+        async function checkAdminStatus() {
+            try {
+                const response = await fetch('/api/is-admin', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                if (!response.ok) {
+                    throw new Error('Failed to check admin status');
+                }
+                const isAdmin = await response.json();
+                console.log('Raw admin status response:', isAdmin);
+                
+                // Ensure we have a boolean value
+                window.isAdmin = isAdmin === true;
+                console.log('Processed admin status:', window.isAdmin);
+                
+                // Update any existing verify buttons
+                document.querySelectorAll('[id^="verify-button-"]').forEach(button => {
+                    const appId = button.id.split('-')[2];
+                    const app = window.applications?.find(a => a.id == appId);
+                    if (app && !app.verifiedBy && window.isAdmin === true) {
+                        button.innerHTML = `
+                            <button onclick="verifyApplication(${appId})" class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors duration-200" title="Verify">
+                                <i data-lucide='check-circle' class='w-4 h-4'></i>
+                            </button>
+                        `;
+                        lucide.createIcons();
+                    } else {
+                        button.innerHTML = '';
+                    }
+                });
+                
+                return window.isAdmin;
+            } catch (error) {
+                console.error('Error checking admin status:', error);
+                window.isAdmin = false;
+                return false;
+            }
+        }
+
+        // Initialize session timeout when page loads
+        document.addEventListener('DOMContentLoaded', async function() {
+            resetSessionTimeout();
+            
+            // Check if user is admin before loading any content
+            const isAdmin = await checkAdminStatus();
+            console.log('Initial admin check result:', isAdmin);
+            
+            // Track logged in user for this browser
+            const urlParams = new URLSearchParams(window.location.search);
+            const loginSuccess = urlParams.get('login');
+            console.log('URL params:', window.location.search);
+            console.log('Login success param:', loginSuccess);
+            if (loginSuccess === 'success') {
+                console.log('Showing login success popup');
+                showSuccessPopup('Logged in successfully!');
+                // Clean up the URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+                // Get the current user from the session and track them
+                fetch('/api/current-user', { 
+                    method: 'GET',
+                    credentials: 'include'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        return response.text();
+                    }
+                    throw new Error('Failed to get current user');
+                })
+                .then(username => {
+                    // Session is valid, track this user
+                    const loggedInUsers = JSON.parse(localStorage.getItem('loggedInUsers') || '[]');
+                    if (!loggedInUsers.includes(username)) {
+                        loggedInUsers.push(username);
+                        localStorage.setItem('loggedInUsers', JSON.stringify(loggedInUsers));
+                    }
+                    localStorage.setItem('currentUser', username);
+                    localStorage.setItem('isLoggedIn', 'true');
+                    console.log('Tracked user:', username, 'Logged in users:', loggedInUsers);
+                })
+                .catch(() => {
+                    // If we can't verify, still set as logged in
+                    localStorage.setItem('isLoggedIn', 'true');
+                });
+            }
+            
+            // Set default state to dashboard
+            document.getElementById('mainHeading').innerText = 'Dashboard';
+            document.getElementById('filters').style.display = 'none';
+            document.getElementById('application-filters').classList.add('hidden');
+            document.getElementById('enquiry-filters').classList.add('hidden');
+            loadApplications();
+            
+            // Periodic session and admin status check every 30 seconds
+            setInterval(async () => {
+                try {
+                    // Check session status
+                    const sessionResponse = await fetch('/api/applications', { 
+                        method: 'HEAD',
+                        credentials: 'include'
+                    });
+                    
+                    if (!sessionResponse.ok) {
+                        throw new Error('Session invalid');
+                    }
+                    
+                    // Update admin status
+                    await checkAdminStatus();
+                    
+                    // Refresh the current view to reflect any changes
+                    if (document.getElementById('mainHeading').innerText === 'Dashboard') {
+                        loadApplications();
+                    } else {
+                        loadEnquiries();
+                    }
+                } catch (error) {
+                    // Session expired or error, redirect to login
+                    localStorage.removeItem('isLoggedIn');
+                    localStorage.removeItem('loggedInUsers');
+                    localStorage.removeItem('currentUser');
+                    window.location.href = '/login.html?expired';
+                }
+            }, 30000); // Check every 30 seconds
+        });
+
+        lucide.createIcons();
+
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggleMenu');
+
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('sidebar-hidden');
+            sidebar.classList.toggle('sidebar-visible');
+        });
+
+        // Close sidebar when clicking outside
+        document.addEventListener('click', function(event) {
+            const isClickInsideSidebar = sidebar.contains(event.target);
+            const isClickOnToggleBtn = toggleBtn.contains(event.target);
+            
+            if (!isClickInsideSidebar && !isClickOnToggleBtn && sidebar.classList.contains('sidebar-visible')) {
+                sidebar.classList.add('sidebar-hidden');
+                sidebar.classList.remove('sidebar-visible');
+            }
+        });
+
+        document.getElementById('dashboardLink').addEventListener('click', () => {
+            document.getElementById('mainHeading').innerText = 'Dashboard';
+            document.getElementById('filters').style.display = 'none';
+            document.getElementById('application-filters').classList.add('hidden');
+            document.getElementById('enquiry-filters').classList.add('hidden');
+            loadApplications();
+            // Close sidebar when tab is clicked
+            sidebar.classList.add('sidebar-hidden');
+            sidebar.classList.remove('sidebar-visible');
+        });
+
+
+
+        document.getElementById('enquiriesLink').addEventListener('click', () => {
+            document.getElementById('mainHeading').innerText = 'Enquiries';
+            document.getElementById('filters').style.display = 'block';
+            document.getElementById('application-filters').classList.add('hidden');
+            document.getElementById('enquiry-filters').classList.remove('hidden');
+            
+            // Remove any existing status cards and recent applications
+            const existingStatusCards = document.querySelector('.grid.grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3.gap-6.mb-6');
+            if (existingStatusCards) {
+                existingStatusCards.remove();
+            }
+            
+            // Remove all recent applications sections
+            const recentAppsSections = document.querySelectorAll('.glass-effect.rounded-2xl.p-6.mb-6');
+            recentAppsSections.forEach(section => {
+                const heading = section.querySelector('h3');
+                if (heading && heading.textContent === 'Recent Applications') {
+                    section.remove();
+                }
+            });
+            
+            // Show the table container for enquiries
+            const tableContainer = document.querySelector('.glass-effect.rounded-2xl.shadow-lg.overflow-hidden');
+            if (tableContainer) {
+                tableContainer.style.display = 'block';
+            }
+            
+            loadEnquiries();
+            // Close sidebar when tab is clicked
+            sidebar.classList.add('sidebar-hidden');
+            sidebar.classList.remove('sidebar-visible');
+        });
+
+        function getStatusBadgeClass(status) {
+            switch(status.toLowerCase()) {
+                case 'pending': return 'status-pending';
+                case 'approved': return 'status-approved';
+                case 'rejected': return 'status-rejected';
+                default: return 'status-pending';
+            }
+        }
+
+        async function loadApplications() {
+            try {
+            const response = await fetch('/api/applications');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch applications');
+                }
+            const applications = await response.json();
+                
+                                    // Calculate status summary
+                    const totalApplications = applications.length;
+                    const experiencedCount = applications.filter(app => app.experience === 'Experienced').length;
+                    const fresherCount = applications.filter(app => app.experience === 'Fresher').length;
+                
+                // Show status cards instead of table
+            const appTable = document.getElementById('applications-table-body');
+            appTable.innerHTML = '';
+                
+                const emptyState = document.getElementById('empty-state');
+                const tableContainer = document.querySelector('.glass-effect.rounded-2xl.shadow-lg.overflow-hidden');
+
+                // Remove any existing status cards and recent applications first
+                const existingStatusCards = document.querySelector('.grid.grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3.gap-6.mb-6');
+                if (existingStatusCards) {
+                    existingStatusCards.remove();
+                }
+                
+                // Remove all recent applications sections
+                const recentAppsSections = document.querySelectorAll('.glass-effect.rounded-2xl.p-6.mb-6');
+                recentAppsSections.forEach(section => {
+                    const heading = section.querySelector('h3');
+                    if (heading && heading.textContent === 'Recent Applications') {
+                        section.remove();
+                    }
+                });
+
+                // Hide the table container on dashboard
+                if (tableContainer) {
+                    tableContainer.style.display = 'none';
+                }
+
+                        // Always create status overview cards (even when no applications)
+            const statusCards = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="glass-effect rounded-2xl p-6 text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="users" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">${totalApplications}</h3>
+                        <p class="text-gray-600">Total Applications</p>
+                    </div>
+                    <div class="glass-effect rounded-2xl p-6 text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-green-500 to-teal-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="briefcase" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">${experiencedCount}</h3>
+                        <p class="text-gray-600">Experienced</p>
+                    </div>
+                    <div class="glass-effect rounded-2xl p-6 text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">${fresherCount}</h3>
+                        <p class="text-gray-600">Freshers</p>
+                    </div>
+                </div>
+            `;
+            
+            // Create recent applications preview
+            // Sort applications by ID in descending order to get the most recent ones
+            const sortedApplications = applications.sort((a, b) => b.id - a.id);
+            const recentApplications = sortedApplications.slice(0, 3); // Show only 3 most recent
+            let recentAppsHTML = '';
+            
+            // Always show recent applications section (even when empty)
+            recentAppsHTML = `
+                <div class="glass-effect rounded-2xl p-6 mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Recent Applications</h3>
+                        <button onclick="document.getElementById('enquiriesLink').click()" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                            View All
+                        </button>
+                    </div>
+                    <div class="space-y-4">
+                        ${recentApplications.length > 0 ? 
+                            recentApplications.map(app => {
+                                const appliedDate = app.applicationDate ? new Date(app.applicationDate).toLocaleDateString() : 'N/A';
+                                return `
+                                    <div class="flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 hover:shadow-md transition-shadow duration-200">
+                                        <div class="flex items-center space-x-4">
+                                            <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                                ${app.fullname ? app.fullname.charAt(0).toUpperCase() : 'N'}
+                                            </div>
+                                            <div>
+                                                <div class="font-medium text-gray-900">${app.fullname || 'N/A'}</div>
+                                                <div class="text-sm text-gray-500">${app.email || 'N/A'}</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center space-x-4">
+                                            <span class="status-badge ${getStatusBadgeClass(app.experience || 'Pending')}">${app.experience || 'Pending'}</span>
+                                            <div class="text-sm text-gray-500">${appliedDate}</div>
+                                            <button onclick="viewApplication(${app.id})" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200" title="View Details">
+                                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') : 
+                            `<div class="text-center py-8 text-gray-500">
+                                <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
+                                <p class="text-lg font-medium">No applications yet</p>
+                                <p class="text-sm">Start by creating your first application</p>
+                            </div>`
+                        }
+                    </div>
+                </div>
+            `;
+            
+            // Insert status cards and recent applications before the table
+            tableContainer.insertAdjacentHTML('beforebegin', statusCards + recentAppsHTML);
+            lucide.createIcons();
+            
+            if (applications.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.querySelector('.create-app-content').classList.remove('hidden');
+                        } else {
+                emptyState.classList.add('hidden');
+            }
+            } catch (error) {
+                console.error('Error loading applications:', error);
+            }
+        }
+
+        async function loadEnquiries() {
+            try {
+                // First check admin status
+                const isAdmin = await checkAdminStatus();
+                console.log('Admin status before loading enquiries:', isAdmin);
+
+                const response = await fetch('/api/applications');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch applications');
+                }
+                window.applications = await response.json();
+                console.log('Fetched applications for enquiries:', window.applications); // Debug log
+                let applications = window.applications;
+                
+            const appTable = document.getElementById('applications-table-body');
+            appTable.innerHTML = '';
+
+                const emptyState = document.getElementById('empty-state');
+                // Hide the create application content in empty state for enquiries
+                if (emptyState.querySelector('.create-app-content')) {
+                    emptyState.querySelector('.create-app-content').classList.add('hidden');
+                }
+
+                // Filter by search
+                const searchValue = document.getElementById('enquirySearchBar').value.trim().toLowerCase();
+                console.log('Search value:', searchValue); // Debug log
+                if (searchValue) {
+                    const originalCount = applications.length;
+                    applications = applications.filter(app =>
+                        (app.fullname && app.fullname.toLowerCase().includes(searchValue)) ||
+                        (app.email && app.email.toLowerCase().includes(searchValue)) ||
+                        (app.phone && app.phone.toLowerCase().includes(searchValue)) ||
+                        (app.location && app.location.toLowerCase().includes(searchValue)) ||
+                        (app.education && app.education.toLowerCase().includes(searchValue)) ||
+                        (app.experience && app.experience.toLowerCase().includes(searchValue)) ||
+                        (app.otherSkills && app.otherSkills.toLowerCase().includes(searchValue)) ||
+                        (app.skills && app.skills.some(skill => skill.toLowerCase().includes(searchValue)))
+                    );
+                    console.log(`Filtered from ${originalCount} to ${applications.length} applications`); // Debug log
+                }
+
+                // Sort applications
+                const sortBy = document.getElementById('enquirySortBy').value;
+                console.log('Sort by:', sortBy); // Debug log
+                applications.sort((a, b) => {
+                    switch(sortBy) {
+                        case 'name':
+                            return (a.fullname || '').localeCompare(b.fullname || '');
+                        case 'experience':
+                            return (a.experience || '').localeCompare(b.experience || '');
+                        case 'id':
+                            return a.id - b.id;
+                        case 'date':
+                        default:
+                            const dateA = a.applicationDate ? new Date(a.applicationDate) : new Date(0);
+                            const dateB = b.applicationDate ? new Date(b.applicationDate) : new Date(0);
+                            return dateB - dateA; // Newest first
+                    }
+                });
+
+                if (applications.length === 0) {
+                    emptyState.classList.remove('hidden');
+            } else {
+                    emptyState.classList.add('hidden');
+                    // Populate table with data
+                    applications.forEach(app => {
+                        // Format the date - use applicationDate only
+                        const appliedDate = app.applicationDate ? new Date(app.applicationDate).toLocaleDateString() : 'N/A';
+                        // Format skills for display
+                        const skillsDisplay = app.skills && app.skills.length > 0 
+                            ? app.skills.join(', ') 
+                            : (app.otherSkills || 'Not specified');
+                        const row = `<tr class="hover:bg-gray-50 transition-colors duration-200">
+                            <td class="px-8 py-4 text-sm text-gray-900 font-medium">#${app.id}</td>
+                            <td class="px-8 py-4">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                        ${app.fullname ? app.fullname.charAt(0).toUpperCase() : 'N'}
+                                    </div>
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">${app.fullname || 'N/A'}</div>
+                                        <div class="text-xs text-gray-500">${app.email || 'N/A'}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-8 py-4">
+                                <span class="status-badge ${getStatusBadgeClass(app.experience || 'Pending')}">${app.experience || 'Pending'}</span>
+                            </td>
+                            <td class="px-8 py-4 text-sm text-gray-500">${appliedDate}</td>
+                            <td class="px-8 py-4">
+                                <div class="flex space-x-2">
+                                    <button onclick="viewApplication(${app.id})" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200" title="View Details">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="editApplication(${app.id})" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200" title="Edit">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteApplication(${app.id})" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200" title="Delete">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <span id="verify-button-${app.id}">
+                                        ${(window.isAdmin === true && !app.verifiedBy) ? `
+                                            <button onclick="verifyApplication(${app.id})" class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors duration-200" title="Verify">
+                                                <i data-lucide='check-circle' class='w-4 h-4'></i>
+                                            </button>
+                                        ` : ''}
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>`;
+                        appTable.innerHTML += row;
+                    });
+                    lucide.createIcons();
+                }
+            } catch (error) {
+                console.error('Error loading enquiries:', error);
+                // Don't show empty state on error, just log the error
+            }
+        }
+
+        // Add event listeners for enquiry search bar and sort dropdown
+        document.addEventListener('DOMContentLoaded', function() {
+            const enquirySearchBar = document.getElementById('enquirySearchBar');
+            const enquirySortBy = document.getElementById('enquirySortBy');
+            
+            console.log('Enquiry search bar found:', enquirySearchBar); // Debug log
+            if (enquirySearchBar) {
+                enquirySearchBar.addEventListener('input', function() {
+                    console.log('Search input detected:', this.value); // Debug log
+                    loadEnquiries();
+                });
+            } else {
+                console.error('Enquiry search bar not found!');
+            }
+            
+            if (enquirySortBy) {
+                enquirySortBy.addEventListener('change', function() {
+                    console.log('Sort selection changed:', this.value); // Debug log
+                    loadEnquiries();
+                });
+            } else {
+                console.error('Enquiry sort dropdown not found!');
+            }
+        });
+
+        function viewApplication(id) {
+            loadApplicationData(id, false);
+        }
+
+        function editApplication(id) {
+            loadApplicationData(id, true);
+        }
+
+        async function loadApplicationData(id, isEditMode) {
+            try {
+                const response = await fetch(`/api/applications/${id}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch application data');
+                }
+                
+                const application = await response.json();
+                
+                // Populate modal fields
+                document.getElementById('applicationId').value = application.id;
+                document.getElementById('modalFullname').value = application.fullname || '';
+                document.getElementById('modalDob').value = application.dob || '';
+                document.getElementById('modalPhone').value = application.phone || '';
+                document.getElementById('modalEmail').value = application.email || '';
+                document.getElementById('modalPortfolio').value = application.portfolio || '';
+                document.getElementById('modalLocation').value = application.location || '';
+                document.getElementById('modalEducation').value = application.education || '';
+                document.getElementById('modalYears').value = application.years || '';
+                document.getElementById('modalProjects').value = application.projects || '';
+                document.getElementById('modalReference').value = application.reference || '';
+                document.getElementById('modalReason').value = application.reason || '';
+                document.getElementById('modalOtherSkills').value = application.otherSkills || '';
+                document.getElementById('modalDeclaration').checked = application.declaration || false;
+                
+                // Set application dates
+                document.getElementById('modalApplicationDate').value = application.applicationDate || '';
+                document.getElementById('modalLastEditedDateField').value = application.lastEditedDate || '';
+                
+                // Set submitted date display
+                const submittedDateElement = document.getElementById('modalSubmittedDate');
+                if (application.applicationDate) {
+                    const formattedDate = new Date(application.applicationDate).toLocaleDateString();
+                    submittedDateElement.textContent = formattedDate;
+                } else {
+                    submittedDateElement.textContent = 'N/A';
+                }
+                
+                // Set last edited date display
+                const lastEditedDateElement = document.getElementById('modalLastEditedDate');
+                if (application.lastEditedDate) {
+                    const formattedLastEditedDate = new Date(application.lastEditedDate).toLocaleDateString();
+                    lastEditedDateElement.textContent = formattedLastEditedDate;
+                } else {
+                    lastEditedDateElement.textContent = 'N/A';
+                }
+                
+                // Create Lucide icons for the date display
+                lucide.createIcons();
+
+                // Set experience radio button
+                const experienceRadios = document.querySelectorAll('input[name="experience"]');
+                experienceRadios.forEach(radio => {
+                    radio.checked = radio.value === application.experience;
+                });
+
+                // Handle experience box visibility
+                const experienceBox = document.getElementById('modalExperienceBox');
+                if (application.experience === 'Experienced') {
+                    experienceBox.classList.remove('hidden');
+                } else {
+                    experienceBox.classList.add('hidden');
+                }
+
+                // Set skills checkboxes
+                const skillCheckboxes = document.querySelectorAll('#modalSkillsGroup input[type="checkbox"]');
+                skillCheckboxes.forEach(checkbox => {
+                    checkbox.checked = application.skills && application.skills.includes(checkbox.value);
+                });
+
+                // Handle other skills field
+                const otherCheckbox = document.getElementById('modalOtherCheckbox');
+                const otherSkillsField = document.getElementById('modalOtherSkillsField');
+                if (otherCheckbox.checked) {
+                    otherSkillsField.classList.remove('hidden');
+                } else {
+                    otherSkillsField.classList.add('hidden');
+                }
+
+                // Set modal mode
+                const modalTitle = document.getElementById('modalTitle');
+                const saveButton = document.getElementById('saveButton');
+                const formInputs = document.querySelectorAll('#applicationForm input, #applicationForm textarea');
+
+                if (isEditMode) {
+                    modalTitle.textContent = 'Edit Application';
+                    saveButton.classList.remove('hidden');
+                    formInputs.forEach(input => input.disabled = false);
+                } else {
+                    modalTitle.textContent = 'View Application Details';
+                    saveButton.classList.add('hidden');
+                    formInputs.forEach(input => input.disabled = true);
+                }
+
+                // Show modal
+                document.getElementById('applicationModal').classList.remove('hidden');
+                openModal(); // Disable body scroll
+                lucide.createIcons();
+
+                // Update verified status in modal
+                const modalVerifiedBy = application.verifiedBy || '';
+                const modalVerifiedDate = application.verifiedDate ? new Date(application.verifiedDate).toLocaleDateString() : '';
+                const modalVerifiedStatus = document.getElementById('modalVerifiedStatus');
+                if (modalVerifiedStatus) {
+                    if (modalVerifiedBy) {
+                        modalVerifiedStatus.textContent = `Verified by ${modalVerifiedBy} on ${modalVerifiedDate}`;
+                        modalVerifiedStatus.classList.remove('text-gray-500');
+                        modalVerifiedStatus.classList.add('text-green-700');
+                    } else {
+                        modalVerifiedStatus.textContent = 'Not verified';
+                        modalVerifiedStatus.classList.remove('text-green-700');
+                        modalVerifiedStatus.classList.add('text-gray-500');
+                    }
+                }
+
+                const removeVerificationContainer = document.getElementById('removeVerificationContainer');
+                if (removeVerificationContainer) {
+                    if (modalVerifiedBy && localStorage.currentUser === 'admin') {
+                        removeVerificationContainer.innerHTML = `<button onclick="removeVerification(${application.id})" class="ml-4 px-3 py-1 text-xs rounded bg-red-100 text-red-700 hover:bg-red-200 transition">Remove Verification</button>`;
+                    } else {
+                        removeVerificationContainer.innerHTML = '';
+                    }
+                }
+
+            } catch (error) {
+                console.error('Error loading application data:', error);
+                alert('Failed to load application data. Please try again.');
+        }
+        }
+
+        function closeModal() {
+            document.getElementById('applicationModal').classList.add('hidden');
+            // Reset form
+            document.getElementById('applicationForm').reset();
+            // Re-enable body scroll
+            document.body.style.overflow = '';
+        }
+
+        function openModal() {
+            // Disable body scroll when modal is open
+            document.body.style.overflow = 'hidden';
+        }
+
+        async function saveApplication() {
+            try {
+                const formData = new FormData(document.getElementById('applicationForm'));
+                const applicationId = document.getElementById('applicationId').value;
+
+                // Collect form data
+                const data = {
+                    id: applicationId,
+                    fullname: formData.get('fullname'),
+                    dob: formData.get('dob'),
+                    phone: formData.get('phone'),
+                    email: formData.get('email'),
+                    portfolio: formData.get('portfolio'),
+                    location: formData.get('location'),
+                    education: formData.get('education'),
+                    experience: formData.get('experience'),
+                    years: formData.get('years'),
+                    projects: formData.get('projects'),
+                    reference: formData.get('reference'),
+                    reason: formData.get('reason'),
+                    otherSkills: formData.get('otherSkills'),
+                    declaration: formData.get('declaration') === 'on',
+                    applicationDate: formData.get('applicationDate') || null,
+                    lastEditedDate: formData.get('lastEditedDate') || null
+                };
+
+                // Collect skills
+                const skills = [];
+                const skillCheckboxes = document.querySelectorAll('#modalSkillsGroup input[type="checkbox"]:checked');
+                skillCheckboxes.forEach(checkbox => {
+                    if (checkbox.value === "Other") {
+                        const otherSkills = document.getElementById('modalOtherSkills').value;
+                        if (otherSkills.trim()) {
+                            skills.push(otherSkills);
+                        }
+                    } else {
+                        skills.push(checkbox.value);
+                    }
+                });
+                data.skills = skills;
+
+                // Update application
+                const response = await fetch(`/api/applications/${applicationId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data),
+                });
+
+                if (response.ok) {
+                    showSuccessPopup('Application updated successfully!');
+                    closeModal();
+                    // Check which view is currently active and reload appropriate data
+                    const mainHeading = document.getElementById('mainHeading').innerText;
+                    if (mainHeading === 'Enquiries') {
+                        loadEnquiries(); // Stay on enquiries page
+                    } else {
+                        loadApplications(); // Stay on dashboard
+                    }
+                } else {
+                    throw new Error('Failed to update application');
+                }
+
+            } catch (error) {
+                console.error('Error updating application:', error);
+                alert('Failed to update application. Please try again.');
+            }
+        }
+
+        // Add event listeners for modal functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Experience radio button change handler
+            const experienceRadios = document.querySelectorAll('input[name="experience"]');
+            experienceRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const experienceBox = document.getElementById('modalExperienceBox');
+                    if (this.value === 'Experienced') {
+                        experienceBox.classList.remove('hidden');
+                    } else {
+                        experienceBox.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Other skills checkbox handler
+            const modalOtherCheckbox = document.getElementById('modalOtherCheckbox');
+            const modalOtherSkillsField = document.getElementById('modalOtherSkillsField');
+            
+            modalOtherCheckbox.addEventListener('change', function() {
+                modalOtherSkillsField.classList.toggle('hidden', !this.checked);
+                if (!this.checked) {
+                    document.getElementById('modalOtherSkills').value = '';
+                }
+            });
+
+            // Close modal when clicking outside
+            const modal = document.getElementById('applicationModal');
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // Prevent modal content clicks from closing the modal
+            const modalContent = modal.querySelector('.bg-white');
+            modalContent.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+
+        async function deleteApplication(id) {
+            if (confirm('Are you sure you want to delete this application?')) {
+                try {
+                    const response = await fetch(`/api/applications/${id}`, { 
+                        method: 'DELETE' 
+                    });
+                    
+                    if (response.ok) {
+                        // Check which view is currently active and reload appropriate data
+                        const mainHeading = document.getElementById('mainHeading').innerText;
+                        if (mainHeading === 'Enquiries') {
+                            loadEnquiries(); // Stay on enquiries page
+                        } else {
+                            loadApplications(); // Stay on dashboard
+                        }
+                    } else {
+                        alert('Failed to delete application. Please try again.');
+                    }
+                } catch (error) {
+                    console.error('Error deleting application:', error);
+                    alert('An error occurred while deleting the application.');
+                }
+            }
+        }
+
+        async function verifyApplication(id) {
+            try {
+                const response = await fetch(`/api/applications/${id}/verify`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                if (response.ok) {
+                    showSuccessPopup('Application verified successfully!');
+                    loadEnquiries();
+                } else {
+                    alert('Failed to verify application.');
+                }
+            } catch (error) {
+                alert('Error verifying application.');
+            }
+        }
+
+        async function removeVerification(id) {
+            try {
+                const response = await fetch(`/api/applications/${id}/unverify`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                if (response.ok) {
+                    showSuccessPopup('Verification removed!');
+                    // Reload modal data and Enquiries table
+                    loadApplicationData(id, false);
+                    loadEnquiries();
+                } else {
+                    alert('Failed to remove verification.');
+                }
+            } catch (error) {
+                alert('Error removing verification.');
+            }
+        }
+
+        function editEnquiry(id) {
+            alert('Edit Enquiry ID: ' + id);
+        }
+
+        async function deleteEnquiry(id) {
+            if (confirm('Are you sure you want to delete this enquiry?')) {
+                await fetch(`/api/enquiries/${id}`, { method: 'DELETE' });
+                loadEnquiries();
+            }
+        }
+
+        // Function to show custom success popup
+        function showSuccessPopup(message) {
+            const successBanner = document.createElement('div');
+            successBanner.className = 'fixed top-6 right-6 z-50 bg-green-100 border border-green-200 text-green-800 px-6 py-4 rounded-xl shadow-lg flex items-center space-x-3';
+            successBanner.innerHTML = `
+                <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+                <span class="font-medium">${message}</span>
+                <button onclick="this.parentElement.remove()" class="ml-4 text-green-600 hover:text-green-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            document.body.appendChild(successBanner);
+            lucide.createIcons();
+
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                successBanner.remove();
+            }, 5000);
+        }
+
+        // Set login status in localStorage when dashboard loads
+        localStorage.setItem('isLoggedIn', 'true');
+        
+        // Logout function to clear localStorage
+        function logout() {
+            // Remove current user from logged in users list
+            const loggedInUsers = JSON.parse(localStorage.getItem('loggedInUsers') || '[]');
+            const currentUser = localStorage.getItem('currentUser') || 'admin';
+            const updatedUsers = loggedInUsers.filter(user => user !== currentUser);
+            localStorage.setItem('loggedInUsers', JSON.stringify(updatedUsers));
+            
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('currentUser');
+            window.location.href = '/logout';
+        }
+
+        window.onload = loadApplications;
+        
+    // Function to show success message if present in URL
+    window.addEventListener('DOMContentLoaded', (event) => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const successMsg = urlParams.get('success');
+        if (successMsg) {
+            const successBanner = document.createElement('div');
+                successBanner.className = 'fixed top-6 right-6 z-50 bg-green-100 border border-green-200 text-green-800 px-6 py-4 rounded-xl shadow-lg flex items-center space-x-3';
+                successBanner.innerHTML = `
+                    <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+                    <span class="font-medium">${successMsg}</span>
+                    <button onclick="this.parentElement.remove()" class="ml-4 text-green-600 hover:text-green-800">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+                document.body.appendChild(successBanner);
+                lucide.createIcons();
+
+                // Auto-hide after 5 seconds
+            setTimeout(() => {
+                successBanner.remove();
+            }, 5000);
+        }
+    });
+    </script>
+</body>
+</html>
+

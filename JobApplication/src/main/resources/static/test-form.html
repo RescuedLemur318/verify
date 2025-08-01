@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Form</title>
+</head>
+<body>
+    <h1>Test Job Application Form</h1>
+    <form action="/submit-application-form" method="post">
+        <div>
+            <label for="fullname">Full Name:</label>
+            <input type="text" id="fullname" name="fullname" value="Test User" required>
+        </div>
+        <div>
+            <label for="dob">Date of Birth:</label>
+            <input type="date" id="dob" name="dob" value="1990-01-01" required>
+        </div>
+        <div>
+            <label for="phone">Phone:</label>
+            <input type="tel" id="phone" name="phone" value="1234567890" required>
+        </div>
+        <div>
+            <label for="email">Email:</label>
+            <input type="email" id="email" name="email" value="test@example.com" required>
+        </div>
+        <div>
+            <label for="location">Location:</label>
+            <input type="text" id="location" name="location" value="Test City" required>
+        </div>
+        <div>
+            <label for="education">Education:</label>
+            <textarea id="education" name="education" required>Test Education</textarea>
+        </div>
+        <div>
+            <label>Experience:</label>
+            <input type="radio" name="experience" value="Fresher" checked> Fresher
+            <input type="radio" name="experience" value="Experienced"> Experienced
+        </div>
+        <div>
+            <label>Skills:</label>
+            <input type="checkbox" name="skills" value="JavaScript" checked> JavaScript
+            <input type="checkbox" name="skills" value="React" checked> React
+        </div>
+        <div>
+            <label for="reason">Reason:</label>
+            <textarea id="reason" name="reason" required>Test reason</textarea>
+        </div>
+        <div>
+            <input type="checkbox" name="declaration" required checked> I confirm
+        </div>
+        <button type="submit">Submit Test Application</button>
+    </form>
+</body>
+</html> 
